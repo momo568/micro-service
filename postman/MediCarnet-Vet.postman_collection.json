@@ -1,0 +1,1755 @@
+{
+  "info": {
+    "name": "MediCarnet Vet - Gateway securisee, ms-proprietaire, ms-veterinaire",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. ms-proprietaire - inscription et connexion (Mahmoud)",
+      "item": [
+        {
+          "name": "Inscription proprietaire -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Chouikha\",\n  \"prenom\": \"Mahmoud\",\n  \"email\": \"{{emailProprietaire}}\",\n  \"telephone\": \"+216 20 123 456\",\n  \"adresse\": \"Tunis\",\n  \"preference_notification\": \"EMAIL\",\n  \"mot_de_passe\": \"MotDePasse123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"idProprietaire\", pm.response.json().id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"emailProprietaire\", \"proprio\" + Date.now() + \"@test.tn\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inscription email deja utilise -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Chouikha\",\n  \"prenom\": \"Mahmoud\",\n  \"email\": \"{{emailProprietaire}}\",\n  \"telephone\": \"+216 20 123 456\",\n  \"adresse\": \"Tunis\",\n  \"preference_notification\": \"EMAIL\",\n  \"mot_de_passe\": \"MotDePasse123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inscription donnees invalides -> 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"\",\n  \"email\": \"pas-un-email\",\n  \"telephone\": \"abc\",\n  \"mot_de_passe\": \"123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion proprietaire -> 200 + JWT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/auth/login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailProprietaire}}\",\n  \"mot_de_passe\": \"MotDePasse123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenProprietaire\", pm.response.json().token);",
+                  "pm.test(\"Role PROPRIETAIRE\", () => pm.expect(pm.response.json().role).to.eql(\"PROPRIETAIRE\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion mauvais mot de passe -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/auth/login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailProprietaire}}\",\n  \"mot_de_passe\": \"faux\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ma fiche sans jeton -> 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires/{{idProprietaire}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires",
+                "{{idProprietaire}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ma fiche avec jeton -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires/{{idProprietaire}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires",
+                "{{idProprietaire}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fiche d'un autre proprietaire -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires/999999",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires",
+                "999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier ma fiche -> 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires/{{idProprietaire}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires",
+                "{{idProprietaire}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telephone\": \"+216 98 765 432\",\n  \"preference_notification\": \"SMS\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recherche par email (proprietaire) -> 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires?email={{emailProprietaire}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires"
+              ],
+              "query": [
+                {
+                  "key": "email",
+                  "value": "{{emailProprietaire}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Comptes du personnel (ADMIN)",
+      "item": [
+        {
+          "name": "Connexion admin -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/auth/login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@medicarnet.tn\",\n  \"mot_de_passe\": \"Admin@MediCarnet2026\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenAdmin\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Creer compte secretaire -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/comptes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "comptes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"secretaire{{$timestamp}}@medicarnet.tn\",\n  \"nom\": \"Ali\",\n  \"prenom\": \"Ines\",\n  \"role\": \"SECRETAIRE\",\n  \"mot_de_passe\": \"Secretaire123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Creer compte (proprietaire) -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/comptes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "comptes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"x@x.tn\",\n  \"nom\": \"X\",\n  \"prenom\": \"X\",\n  \"role\": \"ADMIN\",\n  \"mot_de_passe\": \"12345678\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recherche proprietaire par email (admin) -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires?email={{emailProprietaire}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires"
+              ],
+              "query": [
+                {
+                  "key": "email",
+                  "value": "{{emailProprietaire}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 resultat\", () => pm.expect(pm.response.json().length).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. ms-veterinaire - recherche et disponibilites (Oumaima)",
+      "item": [
+        {
+          "name": "Veterinaires CANINE -> 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires?specialite=CANINE",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires"
+              ],
+              "query": [
+                {
+                  "key": "specialite",
+                  "value": "CANINE"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"idVeterinaire\", pm.response.json()[0].id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d=new Date(); const next=(j)=>{const x=new Date(d); x.setDate(d.getDate()+((j+7-d.getDay())%7||7)); return x.toISOString().slice(0,10);};",
+                  "pm.collectionVariables.set(\"lundi\", next(1)); pm.collectionVariables.set(\"mercredi\", next(3)); pm.collectionVariables.set(\"dimanche\", next(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disponibilites lundi -> creneaux",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idVeterinaire}}/disponibilites?date={{lundi}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idVeterinaire}}",
+                "disponibilites"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{lundi}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Des creneaux\", () => pm.expect(pm.response.json().creneaux.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disponibilites mercredi (absence) -> liste vide",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idVeterinaire}}/disponibilites?date={{mercredi}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idVeterinaire}}",
+                "disponibilites"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{mercredi}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Aucun creneau\", () => pm.expect(pm.response.json().creneaux.length).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disponibilites dimanche -> liste vide",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idVeterinaire}}/disponibilites?date={{dimanche}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idVeterinaire}}",
+                "disponibilites"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{dimanche}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Veterinaire inconnu -> 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/999999",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "999999"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Creer veterinaire (proprietaire) -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"X\",\n  \"prenom\": \"Y\",\n  \"specialite\": \"CANINE\",\n  \"numeroOrdre\": \"ORD-X\",\n  \"email\": \"x@vet.tn\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Creer veterinaire (admin) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Mansour\",\n  \"prenom\": \"Hela\",\n  \"specialite\": \"FELINE\",\n  \"numeroOrdre\": \"ORD-{{$timestamp}}\",\n  \"email\": \"hela.mansour@medicarnet.tn\",\n  \"horaires\": [\n    {\n      \"jour\": \"MONDAY\",\n      \"debut\": \"09:00\",\n      \"fin\": \"12:00\"\n    },\n    {\n      \"jour\": \"TUESDAY\",\n      \"debut\": \"14:00\",\n      \"fin\": \"18:00\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"idNouveauVeto\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Numero d'ordre deja utilise -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Doublon\",\n  \"prenom\": \"Z\",\n  \"specialite\": \"CANINE\",\n  \"numeroOrdre\": \"ORD-1001\",\n  \"email\": \"z@vet.tn\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter une absence (admin) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/absences",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "absences"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debut\": \"{{lundi}}T09:00:00\",\n  \"fin\": \"{{lundi}}T10:00:00\",\n  \"motif\": \"Rendez-vous medical\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disponibilites apres absence -> 4 creneaux",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/disponibilites?date={{lundi}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "disponibilites"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{lundi}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"4 creneaux (09h-12h moins 09h-10h)\", () => pm.expect(pm.response.json().creneaux.length).to.eql(4));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Gestion du planning et droits (nouveau)",
+      "item": [
+        {
+          "name": "Inscription avec l'email de l'admin -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Intrus\",\n  \"prenom\": \"X\",\n  \"email\": \"admin@medicarnet.tn\",\n  \"telephone\": \"+216 20 123 456\",\n  \"mot_de_passe\": \"Intrus12345\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Creer compte veterinaire relie a sa fiche (admin) -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/comptes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "comptes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailVeterinaire}}\",\n  \"nom\": \"Mansour\",\n  \"prenom\": \"Hela\",\n  \"role\": \"VETERINAIRE\",\n  \"veterinaire_id\": {{idNouveauVeto}},\n  \"mot_de_passe\": \"Veterinaire123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"emailVeterinaire\", \"veto\" + Date.now() + \"@medicarnet.tn\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion veterinaire -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/auth/login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailVeterinaire}}\",\n  \"mot_de_passe\": \"Veterinaire123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"tokenVeterinaire\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Veterinaire ajoute SON absence -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVeterinaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/absences",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "absences"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debut\": \"{{mercredi}}T09:00:00\",\n  \"fin\": \"{{mercredi}}T10:00:00\",\n  \"motif\": \"Reunion\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"idAbsence\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Veterinaire ajoute l'absence d'un collegue -> 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVeterinaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idVeterinaire}}/absences",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idVeterinaire}}",
+                "absences"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debut\": \"{{mercredi}}T09:00:00\",\n  \"fin\": \"{{mercredi}}T10:00:00\",\n  \"motif\": \"Reunion\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier une absence -> 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVeterinaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/absences/{{idAbsence}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "absences",
+                "{{idAbsence}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"debut\": \"{{mercredi}}T09:00:00\",\n  \"fin\": \"{{mercredi}}T11:00:00\",\n  \"motif\": \"Reunion\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer une absence -> 204",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVeterinaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/absences/{{idAbsence}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "absences",
+                "{{idAbsence}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer une absence deja supprimee -> 404",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVeterinaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/absences/{{idAbsence}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "absences",
+                "{{idAbsence}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter un horaire -> 201",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/horaires",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "horaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jour\": \"SATURDAY\",\n  \"debut\": \"09:00\",\n  \"fin\": \"12:00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"idHoraire\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Horaire qui chevauche -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/horaires",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "horaires"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jour\": \"SATURDAY\",\n  \"debut\": \"11:00\",\n  \"fin\": \"13:00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier un horaire -> 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/horaires/{{idHoraire}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "horaires",
+                "{{idHoraire}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jour\": \"SATURDAY\",\n  \"debut\": \"09:00\",\n  \"fin\": \"13:00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer un horaire -> 204",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/horaires/{{idHoraire}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "horaires",
+                "{{idHoraire}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desactiver un proprietaire (veterinaire) -> 403",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenVeterinaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires/{{idProprietaire}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires",
+                "{{idProprietaire}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desactiver un veterinaire (proprietaire) -> 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/desactivation",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "desactivation"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desactiver un veterinaire (admin) -> 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/desactivation",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "desactivation"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Inactif\", () => pm.expect(pm.response.json().actif).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reactiver un veterinaire (admin) -> 200",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/veterinaires/{{idNouveauVeto}}/activation",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "veterinaires",
+                "{{idNouveauVeto}}",
+                "activation"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Desactivation du compte",
+      "item": [
+        {
+          "name": "Desactiver mon compte -> 200",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenProprietaire}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/proprietaires/{{idProprietaire}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "proprietaires",
+                "{{idProprietaire}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Connexion compte desactive -> 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/auth/login",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailProprietaire}}\",\n  \"mot_de_passe\": \"MotDePasse123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "emailProprietaire",
+      "value": ""
+    },
+    {
+      "key": "idProprietaire",
+      "value": ""
+    },
+    {
+      "key": "tokenProprietaire",
+      "value": ""
+    },
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "idVeterinaire",
+      "value": ""
+    },
+    {
+      "key": "idNouveauVeto",
+      "value": ""
+    },
+    {
+      "key": "lundi",
+      "value": ""
+    },
+    {
+      "key": "mercredi",
+      "value": ""
+    },
+    {
+      "key": "dimanche",
+      "value": ""
+    },
+    {
+      "key": "emailVeterinaire",
+      "value": ""
+    },
+    {
+      "key": "tokenVeterinaire",
+      "value": ""
+    },
+    {
+      "key": "idAbsence",
+      "value": ""
+    },
+    {
+      "key": "idHoraire",
+      "value": ""
+    }
+  ]
+}

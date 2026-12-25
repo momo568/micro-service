@@ -1,0 +1,32 @@
+# L'HISTOIRE : Prometheus passe toutes les 15 secondes dans chaque bureau
+#   et demande : "Combien de demandes as-tu recues ?"
+
+# Prometheus : collecte des metriques Actuator (requetes, appels, etat des services)
+global:  # reglages generaux
+  scrape_interval: 15s  # verifie toutes les X secondes
+scrape_configs:  # la liste des services a surveiller
+  - job_name: gateway  # nom du service
+    metrics_path: /actuator/prometheus  # la page qui contient les compteurs
+    static_configs:  # adresse fixe
+      - targets: ["gateway:8080"]  # conteneur:port
+  - job_name: ms-veterinaire  # nom du service
+    metrics_path: /actuator/prometheus  # la page qui contient les compteurs
+    static_configs:  # adresse fixe
+      - targets: ["ms-veterinaire:8084"]  # conteneur:port
+  - job_name: ms-proprietaire  # nom du service
+    metrics_path: /actuator/prometheus  # la page qui contient les compteurs
+    static_configs:  # adresse fixe
+      - targets: ["ms-proprietaire:8081"]  # conteneur:port
+  - job_name: eureka-server  # nom du service
+    metrics_path: /actuator/prometheus  # la page qui contient les compteurs
+    static_configs:  # adresse fixe
+      - targets: ["eureka-server:8761"]  # conteneur:port
+  # A decommenter quand ms-animal et ms-rendezvous seront prets
+  # - job_name: ms-animal
+  #   metrics_path: /actuator/prometheus
+  #   static_configs:
+  #     - targets: ["ms-animal:8082"]
+  # - job_name: ms-rendezvous
+  #   metrics_path: /actuator/prometheus
+  #   static_configs:
+  #     - targets: ["ms-rendezvous:8083"]

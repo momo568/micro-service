@@ -1,0 +1,31 @@
+# --- Java / Maven ---
+target/
+*.class
+*.log
+HELP.md
+
+# --- Python / Django ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.sqlite3
+
+# --- IDE ---
+.idea/
+*.iml
+.vscode/
+
+# --- Systeme ---
+.DS_Store
+Thumbs.db
+
+# --- Secrets (ne jamais commiter) ---
+.env
+
+# --- Depot separe : config-repo a son propre Git ---
+config-repo/
+
+# --- Fiches personnelles (pas dans le projet) ---
+Soutenance-*.pdf
+A-LIRE-*.txt
