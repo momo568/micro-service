@@ -11,8 +11,8 @@ Carnet de santé numérique, historique médical et prise de rendez-vous pour an
 | `eureka-server` | Annuaire des services (découverte, load balancing) | 8761 | Oumaima |
 | `gateway` | API Gateway : point d'entrée unique, **sécurité JWT et rôles** | 8080 | Mahmoud |
 | `ms-proprietaire` | Propriétaires, inscription, connexion (JWT) — **Django** | 8081 | Mahmoud |
-| `ms-animal` | Carnet de santé, vaccins, producteur Kafka | 8082 | Fares (à ajouter) |
-| `ms-rendezvous` | Rendez-vous, liste d'attente, rappels (consommateur Kafka) | 8083 | Mohamed Amine (à ajouter) |
+| `ms-animal` | Carnet de santé, vaccins, producteur Kafka | 8082 | Fares |
+| `ms-rendezvous` | Rendez-vous, liste d'attente, rappels (consommateur Kafka) | 8083 | Mohamed Amine |
 | `ms-veterinaire` | Vétérinaires, horaires, absences, disponibilités | 8084 | Oumaima |
 | Kafka | Topics `vaccin-effectue` et `vaccin-effectue.DLT` | 9092 | Oumaima |
 | Kafka UI | Supervision Kafka (topics, retard des consommateurs) | 8090 | Oumaima |
@@ -23,7 +23,7 @@ Carnet de santé numérique, historique médical et prise de rendez-vous pour an
 ## Lancer tout le système (une seule commande)
 
 ```powershell
-cd C:\Users\user\IdeaProjects\medicarnet-vet
+cd C:\Users\OUMAIMA\IdeaProjects\MediCarnet-Oumaima
 docker compose up --build -d
 ```
 
@@ -31,7 +31,7 @@ Ordre de démarrage, garanti par les healthchecks :
 
 1. **Config Server**.
 2. **Eureka**, **Kafka** et les bases **MySQL**. `kafka-init` crée ensuite les topics.
-3. **ms-proprietaire** et **ms-veterinaire**.
+3. **ms-proprietaire**, **ms-veterinaire**, **ms-animal** et **ms-rendezvous**.
 4. **Gateway**.
 
 | Pour… | Commande |
@@ -164,16 +164,6 @@ cd ..\ms-proprietaire
 .venv\Scripts\python manage.py test
 ```
 
-## Pour les autres membres de l'équipe
+## À savoir
 
-- **Fares (ms-animal)** :
-  - port 8082 et `spring.application.name=ms-animal` ;
-  - la configuration se lit depuis `config-repo/ms-animal.properties`, qui contient déjà le **calendrier vaccinal par espèce** (`medicarnet.calendrier-vaccinal.CHIEN=...`) ;
-  - le topic est donné par `medicarnet.kafka.topic.vaccin-effectue` ;
-  - il faut ensuite décommenter le service `ms-animal` dans `docker-compose.yml`.
-- **Mohamed Amine (ms-rendezvous)** :
-  - port 8083 et `spring.application.name=ms-rendezvous` ;
-  - les timeouts Feign (2 s), les seuils du Circuit Breaker et le délai de rappel (7 jours) sont déjà dans `config-repo/ms-rendezvous.properties` ;
-  - Feign trouve `ms-proprietaire` (Django) dans Eureka comme un service Spring ;
-  - il faut ensuite décommenter le service `ms-rendezvous` dans `docker-compose.yml`.
 - **Toute modification de `config-repo`** doit être **commitée** (`git add . && git commit`), puis il faut redémarrer le service concerné.

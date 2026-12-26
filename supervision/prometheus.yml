@@ -21,12 +21,11 @@ scrape_configs:  # la liste des services a surveiller
     metrics_path: /actuator/prometheus  # la page qui contient les compteurs
     static_configs:  # adresse fixe
       - targets: ["eureka-server:8761"]  # conteneur:port
-  # A decommenter quand ms-rendezvous sera pret
-  - job_name: ms-animal
-    metrics_path: /actuator/prometheus
-    static_configs:
-      - targets: ["ms-animal:8082"]
-  # - job_name: ms-rendezvous
-  #   metrics_path: /actuator/prometheus
-  #   static_configs:
-  #     - targets: ["ms-rendezvous:8083"]
+  - job_name: ms-animal  # nom du service
+    metrics_path: /actuator/prometheus  # la page qui contient les compteurs
+    static_configs:  # adresse fixe
+      - targets: ["ms-animal:8082"]  # conteneur:port
+  - job_name: ms-rendezvous  # nom du service
+    metrics_path: /actuator/prometheus  # la page qui contient les compteurs
+    static_configs:  # adresse fixe
+      - targets: ["ms-rendezvous:8083"]  # conteneur:port
