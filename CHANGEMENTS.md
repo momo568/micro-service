@@ -23,3 +23,33 @@
 ## Tester
     cd ms-veterinaire
     .\mvnw.cmd test
+
+# Changements — Mahmoud (ms-proprietaire et Gateway)
+
+## Corrections
+- Inscription avec l'email d'un membre du personnel : 409. Avant, elle bloquait la connexion de l'admin.
+- Deux inscriptions au même moment avec le même email : 409 au lieu de 500.
+- Seuls le propriétaire et l'ADMIN peuvent désactiver un compte propriétaire.
+
+## Ajouts
+- Le JWT d'un vétérinaire contient `veterinaireId`. La Gateway le transmet dans `X-Veterinaire-Id`.
+- Règles de rôles pour les nouvelles routes de ms-veterinaire (`ReglesAcces.java`).
+- La Gateway refuse les chemins contenant `;` (400) et les règles acceptent tout identifiant, pas seulement des chiffres.
+- Métriques : `/actuator/prometheus`.
+- Tests : 11 pour Django, 6 pour la Gateway.
+
+## À faire de ton côté
+1. Installer la nouvelle dépendance : `.venv\Scripts\pip install -r requirements.txt`
+2. Pour créer un compte VETERINAIRE, donner `veterinaire_id` (l'id de sa fiche dans ms-veterinaire).
+
+## Tester
+    cd ms-proprietaire
+    .venv\Scripts\python manage.py test
+    cd ..\gateway
+    .\mvnw.cmd test
+
+## 25 décembre 2026 (version simple, commentée)
+- `ReglesAcces.java` : `record`, `stream` et `Pattern` remplacés par des `if` simples. Mêmes règles (1197 cas comparés, 0 différence).
+- `ServiceIndisponibleHandler.java` et `JwtAuthentificationFilter.java` : écriture plus simple, même comportement.
+- Tous les fichiers sont commentés ligne par ligne, avec une histoire. Le code Python n'a pas changé (11 tests sur 11).
+- `config/eureka.py` : sur le PC, inscription avec `localhost` (avant : une mauvaise carte réseau pouvait être choisie, et la Gateway répondait 503). Dans Docker, rien ne change.
