@@ -37,7 +37,7 @@ public class RendezVousService {
         this.listeAttente = listeAttente;
     }
 
-    public RendezVous reserver(RendezVousRequest r) {
+    public synchronized RendezVous reserver(RendezVousRequest r) {
         LocalDateTime apres = r.dateHeure().minusMinutes(duree);
         LocalDateTime avant = r.dateHeure().plusMinutes(duree);
         if (repository.existsByVeterinaireIdAndStatutNotAndDateHeureAfterAndDateHeureBefore(
