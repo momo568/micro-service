@@ -127,7 +127,7 @@ services:  # la liste des conteneurs
       start_period: 20s  # temps laisse pour demarrer
     networks: [medicarnet-net]  # reseau commun a tous les conteneurs
 
-  mysql-animal:  # la base de ms-animal
+  mysql-animal:  # la base de Fares
     image: mysql:8.4  # nom de l'image
     container_name: medicarnet-mysql-animal  # nom du conteneur
     environment:  # reglages donnes au conteneur
@@ -136,6 +136,24 @@ services:  # la liste des conteneurs
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-medicarnet_dev}  # mot de passe
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev}  # mot de passe administrateur
     volumes: [animal-data:/var/lib/mysql]  # dossiers partages ou donnees gardees
+    healthcheck:  # comment savoir si le conteneur va bien
+      # commande de verification
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root_dev}"]
+      interval: 10s  # verifie toutes les X secondes
+      timeout: 5s  # temps maximum pour repondre
+      retries: 20  # nombre d'essais avant de dire "malade"
+      start_period: 20s  # temps laisse pour demarrer
+    networks: [medicarnet-net]  # reseau commun a tous les conteneurs
+
+  mysql-rendezvous:  # la base d'Oggar
+    image: mysql:8.4  # nom de l'image
+    container_name: medicarnet-mysql-rendezvous  # nom du conteneur
+    environment:  # reglages donnes au conteneur
+      MYSQL_DATABASE: rendezvous_db  # nom de la base
+      MYSQL_USER: medicarnet  # utilisateur
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-medicarnet_dev}  # mot de passe
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev}  # mot de passe administrateur
+    volumes: [rendezvous-data:/var/lib/mysql]  # dossiers partages ou donnees gardees
     healthcheck:  # comment savoir si le conteneur va bien
       # commande de verification
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root_dev}"]
@@ -196,8 +214,8 @@ services:  # la liste des conteneurs
       <<: *healthcheck-java  # reprend le bloc du haut
     networks: [medicarnet-net]  # reseau commun a tous les conteneurs
 
-  # Membre 2 : ms-animal
-  ms-animal:  # fiche animal et carnet de sante
+  # Membre 2 (Fares) : ms-animal
+  ms-animal:  # le service de Fares
     build: ./ms-animal  # dossier qui contient le Dockerfile
     image: medicarnet/ms-animal:1.0  # nom de l'image
     container_name: medicarnet-ms-animal  # nom du conteneur
@@ -215,29 +233,38 @@ services:  # la liste des conteneurs
     depends_on:  # attend que ceux-ci soient prets avant de demarrer
       config-server: { condition: service_healthy }  # il doit etre en bonne sante
       eureka-server: { condition: service_healthy }  # il doit etre en bonne sante
-      kafka-init: { condition: service_completed_successfully }  # les topics doivent exister
+      kafka-init: { condition: service_completed_successfully }  # les boites aux lettres Kafka sont creees
       mysql-animal: { condition: service_healthy }  # il doit etre en bonne sante
     healthcheck:  # comment savoir si le conteneur va bien
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8082/actuator/health"]  # commande de verification
       <<: *healthcheck-java  # reprend le bloc du haut
     networks: [medicarnet-net]  # reseau commun a tous les conteneurs
 
-  # Membre 3 (Mohamed Amine) : ms-rendezvous - a decommenter quand le dossier ./ms-rendezvous existe
-  # ms-rendezvous:
-  #   build: ./ms-rendezvous
-  #   image: medicarnet/ms-rendezvous:1.0
-  #   container_name: ms-rendezvous
-  #   ports: ["8083:8083"]
-  #   environment:
-  #     SERVER_PORT: 8083
-  #     CONFIG_SERVER_URL: http://config-server:8888
-  #     EUREKA_URL: http://eureka-server:8761/eureka/
-  #     KAFKA_BOOTSTRAP: kafka:29092
-  #   depends_on:
-  #     config-server: { condition: service_healthy }
-  #     eureka-server: { condition: service_healthy }
-  #     kafka-init: { condition: service_completed_successfully }
-  #   networks: [medicarnet-net]
+  # Membre 3 (Mohamed Amine Oggar) : ms-rendezvous
+  ms-rendezvous:  # le service d'Oggar
+    build: ./ms-rendezvous  # dossier qui contient le Dockerfile
+    image: medicarnet/ms-rendezvous:1.0  # nom de l'image
+    container_name: medicarnet-ms-rendezvous  # nom du conteneur
+    # Pas de "ports" : accessible seulement par la Gateway (reseau interne), pas depuis le PC
+    expose: ["8083"]  # port visible seulement par les autres conteneurs
+    environment:  # reglages donnes au conteneur
+      SERVER_PORT: 8083  # port du service
+      CONFIG_SERVER_URL: http://config-server:8888  # adresse du Config Server dans Docker
+      EUREKA_URL: http://eureka-server:8761/eureka/  # adresse d'Eureka dans Docker (nom du conteneur, pas localhost)
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans  # adresse de Zipkin
+      DB_URL: jdbc:mysql://mysql-rendezvous:3306/rendezvous_db  # adresse de la base MySQL
+      DB_USER: medicarnet  # utilisateur de la base
+      DB_PASSWORD: ${MYSQL_PASSWORD:-medicarnet_dev}  # mot de passe de la base
+      KAFKA_BOOTSTRAP: kafka:29092  # adresse de Kafka
+    depends_on:  # attend que ceux-ci soient prets avant de demarrer
+      config-server: { condition: service_healthy }  # il doit etre en bonne sante
+      eureka-server: { condition: service_healthy }  # il doit etre en bonne sante
+      kafka-init: { condition: service_completed_successfully }  # les boites aux lettres Kafka sont creees
+      mysql-rendezvous: { condition: service_healthy }  # il doit etre en bonne sante
+    healthcheck:  # comment savoir si le conteneur va bien
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8083/actuator/health"]  # commande de verification
+      <<: *healthcheck-java  # reprend le bloc du haut
+    networks: [medicarnet-net]  # reseau commun a tous les conteneurs
 
   # ---------------- 4. Point d'entree unique ----------------
   gateway:  # la porte d'entree (Mahmoud)
@@ -253,8 +280,9 @@ services:  # la liste des conteneurs
       config-server: { condition: service_healthy }  # il doit etre en bonne sante
       eureka-server: { condition: service_healthy }  # il doit etre en bonne sante
       ms-proprietaire: { condition: service_healthy }  # il doit etre en bonne sante
-      ms-animal: { condition: service_healthy }  # il doit etre en bonne sante
       ms-veterinaire: { condition: service_healthy }  # il doit etre en bonne sante
+      ms-animal: { condition: service_healthy }  # il doit etre en bonne sante
+      ms-rendezvous: { condition: service_healthy }  # il doit etre en bonne sante
     healthcheck:  # comment savoir si le conteneur va bien
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]  # commande de verification
       <<: *healthcheck-java  # reprend le bloc du haut
@@ -292,7 +320,8 @@ services:  # la liste des conteneurs
 volumes:  # donnees gardees meme si on supprime les conteneurs
   proprietaire-data:  # donnees de Mahmoud
   veterinaire-data:  # donnees d'Oumaima
-  animal-data:  # donnees de ms-animal
+  animal-data:  # donnees de Fares
+  rendezvous-data:  # donnees d'Oggar
 
 networks:  # le reseau
   medicarnet-net:  # son nom
