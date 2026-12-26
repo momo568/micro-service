@@ -1,0 +1,30 @@
+# A FUSIONNER dans medicarnet-vet/docker-compose.yml (bloc ms-animal deja present en commentaire).
+# Pour mysql-animal, copier le bloc mysql-veterinaire : seules ces valeurs changent.
+services:
+  mysql-animal:
+    container_name: medicarnet-mysql-animal
+    environment:
+      MYSQL_DATABASE: animal_db
+    volumes:
+      - animal-data:/var/lib/mysql
+
+  ms-animal:
+    build: ./ms-animal
+    container_name: medicarnet-ms-animal
+    ports:
+      - "8082:8082"
+    environment:
+      # garder aussi les variables deja presentes dans le bloc commente (Config Server, Eureka...)
+      KAFKA_BOOTSTRAP: kafka:29092
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+      DB_URL: jdbc:mysql://mysql-animal:3306/animal_db
+      DB_USER: medicarnet
+      DB_PASSWORD: ${MYSQL_PASSWORD:-medicarnet_dev}
+    healthcheck:
+      <<: *healthcheck-java   # ancre definie en haut du docker-compose de l'equipe
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8082/actuator/health"]
+    depends_on:
+      mysql-animal: { condition: service_healthy }
+
+volumes:
+  animal-data:
