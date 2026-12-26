@@ -99,7 +99,26 @@
       <!-- ================= Docteurs et creneaux libres : page d'Oumaima, a remplir ici ================= -->
       <section v-if="page === 'docteurs'" class="carte">
         <h1>Docteurs</h1>
-        <p class="vide">Cette page arrive bientôt.</p>
+        <label>Spécialité
+          <select v-model="specialite" @change="faire(chargerDocteurs)">
+            <option value="CANINE">Chien</option>
+            <option value="FELINE">Chat</option>
+            <option value="NAC">Autres animaux</option>
+          </select></label>
+        <ul class="liste">
+          <li v-for="d in docteurs" :key="d.id">
+            <b>Dr {{ d.prenom }} {{ d.nom }}</b>
+            <button type="button" @click="docteur = d; faire(chargerCreneaux)">Voir ses heures libres</button>
+          </li>
+        </ul>
+        <template v-if="docteur">
+          <h2>Dr {{ docteur.prenom }} {{ docteur.nom }}</h2>
+          <label>Date <input v-model="dateChoisie" type="date" @change="faire(chargerCreneaux)"></label>
+          <p v-if="dispo">{{ dispo.message }}</p>
+          <ul v-if="dispo" class="liste">
+            <li v-for="c in dispo.creneaux" :key="c.debut">{{ heure(c.debut) }} - {{ heure(c.fin) }}</li>
+          </ul>
+        </template>
       </section>
 
       <!-- ================= Proprietaire : rappels Kafka ================= -->

@@ -54,6 +54,13 @@ Vue.createApp({
       carnet: null, // l'animal ouvert, avec ses vaccins
       rappels: [],
 
+      // Docteurs (Oumaima)
+      specialite: "CANINE",
+      docteurs: [],
+      docteur: null,
+      dateChoisie: prochainJourOuvre(),
+      dispo: null,
+
       // Clinique
       veterinaires: [],
       planning: { veterinaireId: "", date: prochainJourOuvre() },
@@ -179,7 +186,7 @@ Vue.createApp({
           await this.chargerAnimaux();
           await this.chargerRappels();
         },
-        docteurs: async () => {}, // page d'Oumaima : rien a charger pour le moment
+        docteurs: this.chargerDocteurs,
         fiche: this.chargerFiche,
         planning: async () => {
           await this.chargerVeterinaires();
@@ -226,6 +233,17 @@ Vue.createApp({
         Object.assign(rdv, r);
         this.succes("Rendez-vous annulé.");
       });
+    },
+
+    // ---------- Docteurs et creneaux libres (Oumaima) ----------
+    async chargerDocteurs() {
+      this.docteur = null;
+      this.dispo = null;
+      this.docteurs = await this.api("GET", "/api/veterinaires?specialite=" + this.specialite);
+    },
+    async chargerCreneaux() {
+      this.dispo = null;
+      this.dispo = await this.api("GET", "/api/veterinaires/" + this.docteur.id + "/disponibilites?date=" + this.dateChoisie);
     },
 
     // ---------- Proprietaire : rappels (arrives par Kafka) ----------
