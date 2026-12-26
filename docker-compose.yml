@@ -24,7 +24,10 @@ services:  # la liste des conteneurs
     container_name: medicarnet-config-server  # nom du conteneur
     ports: ["8888:8888"]  # port du PC : port du conteneur
     environment:  # reglages donnes au conteneur
-      CONFIG_REPO_URI: file:///config-repo  # ou lire config-repo dans Docker
+      # Dans Docker, on lit config-repo comme un simple dossier (profil "native").
+      # Donc le projet demarre juste apres un git clone, sans "git init" dans config-repo.
+      SPRING_PROFILES_ACTIVE: native  # native = lire un dossier, pas un depot Git
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:/config-repo  # quel dossier lire
       EUREKA_URL: http://eureka-server:8761/eureka/  # adresse d'Eureka dans Docker (nom du conteneur, pas localhost)
       SPRING_CLOUD_CONFIG_SERVER_HEALTH_ENABLED: "false"  # desactive un controle interne du Config Server
     volumes:  # dossiers partages ou donnees gardees
