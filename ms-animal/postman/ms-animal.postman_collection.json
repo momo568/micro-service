@@ -1,0 +1,551 @@
+{
+  "info": {
+    "name": "MediCarnet Vet - ms-animal (direct, port 8082)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "jeton",
+      "value": ""
+    },
+    {
+      "key": "animalId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Creer un animal",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "PROPRIETAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "3"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/animaux",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom\": \"Rex\",\n  \"espece\": \"CHIEN\",\n  \"race\": \"Berger allemand\",\n  \"sexe\": \"M\",\n  \"dateNaissance\": \"2021-05-10\",\n  \"poids\": 32.5\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('animalId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Lire la fiche",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "PROPRIETAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "3"
+          }
+        ],
+        "url": "{{base}}/api/animaux/{{animalId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Lister mes animaux",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "PROPRIETAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "3"
+          }
+        ],
+        "url": "{{base}}/api/animaux?proprietaireId=3"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Enregistrer un vaccin (evenement Kafka)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "VETERINAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "9"
+          },
+          {
+            "key": "X-Veterinaire-Id",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/animaux/{{animalId}}/vaccinations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vaccin\": \"RAGE\",\n  \"date\": \"2026-12-14\",\n  \"lot\": \"L-2291\",\n  \"prochaineEcheance\": \"2027-12-14\",\n  \"veterinaireId\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Enregistrer une consultation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "VETERINAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "9"
+          },
+          {
+            "key": "X-Veterinaire-Id",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/animaux/{{animalId}}/consultations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"2026-11-02\",\n  \"motif\": \"Boiterie\",\n  \"diagnostic\": \"Entorse\",\n  \"traitement\": \"Repos 10 jours\",\n  \"veterinaireId\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Ajouter une allergie",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "VETERINAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "9"
+          },
+          {
+            "key": "X-Veterinaire-Id",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/animaux/{{animalId}}/allergies",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"libelle\": \"Penicilline\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Historique (appel interne, comme Feign)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          }
+        ],
+        "url": "{{base}}/api/animaux/{{animalId}}/historique"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Historique d'un autre proprietaire -> 403",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "PROPRIETAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "4"
+          }
+        ],
+        "url": "{{base}}/api/animaux/{{animalId}}/historique"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Vaccin par un proprietaire -> 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "PROPRIETAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "3"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/animaux/{{animalId}}/vaccinations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vaccin\": \"RAGE\",\n  \"date\": \"2026-12-14\",\n  \"lot\": \"L-2291\",\n  \"prochaineEcheance\": \"2027-12-14\",\n  \"veterinaireId\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9 bis. Vaccin signe avec le numero d'un autre docteur -> 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "VETERINAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "9"
+          },
+          {
+            "key": "X-Veterinaire-Id",
+            "value": "2"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/animaux/{{animalId}}/vaccinations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vaccin\": \"RAGE\",\n  \"date\": \"2026-12-14\",\n  \"lot\": \"L-2291\",\n  \"prochaineEcheance\": \"2027-12-14\",\n  \"veterinaireId\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Animal inconnu -> 404",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "VETERINAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "9"
+          },
+          {
+            "key": "X-Veterinaire-Id",
+            "value": "1"
+          }
+        ],
+        "url": "{{base}}/api/animaux/999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Donnees invalides -> 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "PROPRIETAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "3"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/animaux",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Archiver",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "SECRETAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "5"
+          }
+        ],
+        "url": "{{base}}/api/animaux/{{animalId}}/archivage"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Vaccin sur carnet archive -> 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{jeton}}"
+          },
+          {
+            "key": "X-User-Role",
+            "value": "VETERINAIRE"
+          },
+          {
+            "key": "X-User-Id",
+            "value": "9"
+          },
+          {
+            "key": "X-Veterinaire-Id",
+            "value": "1"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base}}/api/animaux/{{animalId}}/vaccinations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"vaccin\": \"RAGE\",\n  \"date\": \"2026-12-14\",\n  \"lot\": \"L-2291\",\n  \"prochaineEcheance\": \"2027-12-14\",\n  \"veterinaireId\": 1\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('statut 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
