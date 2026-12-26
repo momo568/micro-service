@@ -195,22 +195,47 @@ services:  # la liste des conteneurs
   #     kafka-init: { condition: service_completed_successfully }
   #   networks: [medicarnet-net]
 
-  # Membre 3 (Mohamed Amine) : ms-rendezvous - a decommenter quand le dossier ./ms-rendezvous existe
-  # ms-rendezvous:
-  #   build: ./ms-rendezvous
-  #   image: medicarnet/ms-rendezvous:1.0
-  #   container_name: ms-rendezvous
-  #   ports: ["8083:8083"]
-  #   environment:
-  #     SERVER_PORT: 8083
-  #     CONFIG_SERVER_URL: http://config-server:8888
-  #     EUREKA_URL: http://eureka-server:8761/eureka/
-  #     KAFKA_BOOTSTRAP: kafka:29092
-  #   depends_on:
-  #     config-server: { condition: service_healthy }
-  #     eureka-server: { condition: service_healthy }
-  #     kafka-init: { condition: service_completed_successfully }
-  #   networks: [medicarnet-net]
+  # Membre 3 (Mohamed Amine) : ms-rendezvous
+  mysql-rendezvous:  # la base de ms-rendezvous
+    image: mysql:8.4
+    container_name: medicarnet-mysql-rendezvous
+    environment:
+      MYSQL_DATABASE: rendezvous_db
+      MYSQL_USER: medicarnet
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-medicarnet_dev}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev}
+    volumes: [rendezvous-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root_dev}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks: [medicarnet-net]
+
+  ms-rendezvous:  # rendez-vous, liste d'attente et rappels
+    build: ./ms-rendezvous
+    image: medicarnet/ms-rendezvous:1.0
+    container_name: medicarnet-ms-rendezvous
+    ports: ["8083:8083"]
+    environment:
+      SERVER_PORT: 8083
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+      DB_URL: jdbc:mysql://mysql-rendezvous:3306/rendezvous_db
+      DB_USER: medicarnet
+      DB_PASSWORD: ${MYSQL_PASSWORD:-medicarnet_dev}
+      KAFKA_BOOTSTRAP: kafka:29092
+    depends_on:
+      config-server: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+      mysql-rendezvous: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8083/actuator/health"]
+      <<: *healthcheck-java
+    networks: [medicarnet-net]
 
   # ---------------- 4. Point d'entree unique ----------------
   gateway:  # la porte d'entree (Mahmoud)
@@ -264,6 +289,7 @@ services:  # la liste des conteneurs
 volumes:  # donnees gardees meme si on supprime les conteneurs
   proprietaire-data:  # donnees de Mahmoud
   veterinaire-data:  # donnees d'Oumaima
+  rendezvous-data:  # donnees de Mohamed Amine
 
 networks:  # le reseau
   medicarnet-net:  # son nom
