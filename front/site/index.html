@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MediCarnet Vet</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- v-if = afficher si... | v-for = repeter | v-model = lier un champ | @click = au clic -->
+<div id="app" v-cloak>
+
+  <header class="entete">
+    <p class="marque">MediCarnet <b>Vet</b></p>
+    <nav v-if="session" aria-label="Pages">
+      <button v-for="[cle, nom] in onglets" :key="cle" type="button" :class="{ actif: page === cle }"
+              :aria-current="page === cle ? 'page' : null" @click="ouvrir(cle)">{{ nom }}</button>
+    </nav>
+    <p v-if="session" class="qui">
+      <span>{{ session.email }}<small>{{ nomRole(session.role) }}</small></span>
+      <button type="button" class="lien" @click="quitter">Se déconnecter</button>
+    </p>
+  </header>
+
+  <div class="corps">
+    <main>
+      <p v-if="message" class="message" :class="message.type" role="status">{{ message.texte }}</p>
+
+      <!-- ================= Connexion et inscription ================= -->
+      <section v-if="!session" class="carte etroite">
+        <template v-if="!inscription">
+          <h1>Se connecter</h1>
+          <form @submit.prevent="seConnecter">
+            <label>Email <input v-model.trim="connexion.email" type="email" autocomplete="username" required></label>
+            <label>Mot de passe <input v-model="connexion.mot_de_passe" type="password" autocomplete="current-password" required></label>
+            <button class="principal" :disabled="occupe">Se connecter</button>
+          </form>
+          <p>Nouveau client ? <button type="button" class="lien" @click="inscription = true; message = null">Créer un compte</button></p>
+        </template>
+        <template v-else>
+          <h1>Créer un compte</h1>
+          <form @submit.prevent="sInscrire">
+            <div class="deux">
+              <label>Prénom <input v-model.trim="nouveauClient.prenom" autocomplete="given-name" required></label>
+              <label>Nom <input v-model.trim="nouveauClient.nom" autocomplete="family-name" required></label>
+            </div>
+            <label>Email <input v-model.trim="nouveauClient.email" type="email" autocomplete="username" required></label>
+            <label>Téléphone <input v-model.trim="nouveauClient.telephone" type="tel" autocomplete="tel" placeholder="+216 20 123 456" required></label>
+            <label>Mot de passe <small>8 caractères au minimum</small>
+              <input v-model="nouveauClient.mot_de_passe" type="password" autocomplete="new-password" minlength="8" required></label>
+            <button class="principal" :disabled="occupe">Créer mon compte</button>
+          </form>
+          <p>Déjà un compte ? <button type="button" class="lien" @click="inscription = false; message = null">Se connecter</button></p>
+        </template>
+      </section>
+
+      <!-- ================= Proprietaire : mes animaux ================= -->
+      <template v-if="page === 'animaux'">
+        <section class="carte">
+          <h1>Mes animaux</h1>
+          <p v-if="!animaux.length" class="vide">Aucun animal pour le moment. Ajoutez le premier ci-dessous.</p>
+          <ul class="liste">
+            <li v-for="a in animaux" :key="a.id">
+              <span><b>{{ a.nom }}</b> {{ enMots(a.espece) }}<template v-if="a.race">, {{ a.race }}</template></span>
+              <button type="button" @click="ouvrirCarnet(a)">Voir le carnet</button>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="carnet" class="carte">
+          <h2>Carnet de {{ carnet.animal.nom }}</h2>
+          <p v-if="!carnet.vaccinations.length" class="vide">Aucun vaccin enregistré.</p>
+          <div v-else class="defile">
+            <table>
+              <thead><tr><th>Vaccin</th><th>Fait le</th><th>Prochaine date</th></tr></thead>
+              <tbody>
+                <tr v-for="v in carnet.vaccinations" :key="v.id">
+                  <td><b>{{ v.vaccin }}</b></td><td>{{ dateLisible(v.date) }}</td><td>{{ dateLisible(v.prochaineEcheance) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="carte">
+          <h2>Ajouter un animal</h2>
+          <form class="grille" @submit.prevent="ajouterAnimal">
+            <label>Nom <input v-model.trim="nouvelAnimal.nom" required></label>
+            <label>Espèce <select v-model="nouvelAnimal.espece"><option v-for="e in especes" :key="e" :value="e">{{ enMots(e) }}</option></select></label>
+            <label>Race <small>facultatif</small> <input v-model.trim="nouvelAnimal.race"></label>
+            <label>Sexe <select v-model="nouvelAnimal.sexe"><option value="M">Mâle</option><option value="F">Femelle</option></select></label>
+            <label>Né le <small>facultatif</small> <input v-model="nouvelAnimal.dateNaissance" type="date" :max="aujourdhui"></label>
+            <button class="principal" :disabled="occupe">Ajouter</button>
+          </form>
+        </section>
+      </template>
+
+      <!-- ================= Docteurs et creneaux libres : page d'Oumaima, a remplir ici ================= -->
+      <section v-if="page === 'docteurs'" class="carte">
+        <h1>Docteurs</h1>
+        <p class="vide">Cette page arrive bientôt.</p>
+      </section>
+
+      <!-- ================= Proprietaire : rappels Kafka ================= -->
+      <section v-if="page === 'rappels'" class="carte">
+        <div class="titre">
+          <h1>Rappels de vaccin</h1>
+          <button type="button" :disabled="occupe" @click="faire(chargerRappels)">Actualiser</button>
+        </div>
+        <p v-if="!rappels.length" class="vide">Aucun rappel. Il arrive ici quand le vétérinaire enregistre un vaccin.</p>
+        <div class="vignettes">
+          <article v-for="r in rappels" :key="r.id" class="vignette">
+            <h2>{{ r.vaccin }}</h2>
+            <p>{{ noms[r.animalId] }}</p>
+            <p>À refaire le <b>{{ dateLisible(r.dateEcheance) }}</b></p>
+            <p class="petit">Envoi du rappel le {{ dateLisible(r.dateEnvoi) }}. {{ statut(r.statut) }}.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= Proprietaire : sa fiche ================= -->
+      <section v-if="page === 'fiche' && fiche" class="carte etroite">
+        <h1>Ma fiche</h1>
+        <p>Email de connexion : <b>{{ fiche.email }}</b></p>
+        <form @submit.prevent="modifierFiche">
+          <div class="deux">
+            <label>Prénom <input v-model.trim="fiche.prenom" autocomplete="given-name" required></label>
+            <label>Nom <input v-model.trim="fiche.nom" autocomplete="family-name" required></label>
+          </div>
+          <label>Téléphone <input v-model.trim="fiche.telephone" type="tel" autocomplete="tel" required></label>
+          <label>Adresse <small>facultatif</small> <input v-model.trim="fiche.adresse" autocomplete="street-address"></label>
+          <label>Être prévenu par
+            <select v-model="fiche.preference_notification"><option value="EMAIL">Email</option><option value="SMS">SMS</option></select></label>
+          <button class="principal" :disabled="occupe">Enregistrer</button>
+        </form>
+      </section>
+
+      <!-- ================= Clinique : planning ================= -->
+      <section v-if="page === 'planning'" class="carte">
+        <h1>Planning</h1>
+        <div class="grille">
+          <label>Vétérinaire
+            <select v-model="planning.veterinaireId" @change="faire(chargerPlanning)">
+              <option v-for="v in veterinaires" :key="v.id" :value="v.id">Dr {{ v.prenom }} {{ v.nom }}</option>
+            </select></label>
+          <label>Date <input v-model="planning.date" type="date" @change="faire(chargerPlanning)"></label>
+        </div>
+        <p v-if="lignes && !lignes.length" class="vide">Aucun rendez-vous ce jour-là.</p>
+        <div v-if="lignes && lignes.length" class="defile">
+          <table>
+            <thead><tr><th>Heure</th><th>Animal</th><th>Motif</th><th>État</th><th><span class="cache">Actions</span></th></tr></thead>
+            <tbody>
+              <template v-for="l in lignes" :key="l.id">
+                <tr>
+                  <td><b>{{ heure(l.dateHeure) }}</b></td>
+                  <td>{{ noms[l.animalId] }}</td>
+                  <td>{{ l.motif }}</td>
+                  <td><span class="etat" :class="l.statut">{{ statut(l.statut) }}</span></td>
+                  <td class="actions">
+                    <template v-if="l.statut !== 'ANNULE'">
+                      <button v-if="estVeterinaire" type="button" @click="ouvrirVaccin(l)">Vacciner</button>
+                      <button type="button" :disabled="occupe" @click="annuler(l)">Annuler</button>
+                    </template>
+                  </td>
+                </tr>
+                <tr v-if="vaccin && vaccin.ligneId === l.id">
+                  <td colspan="5">
+                    <form class="grille" @submit.prevent="vacciner">
+                      <label>Vaccin pour {{ noms[l.animalId] }}
+                        <input v-model.trim="vaccin.nom" list="vaccins" required></label>
+                      <label>Prochaine date <small>vide = calculée</small>
+                        <input v-model="vaccin.prochaineEcheance" type="date" :min="demain"></label>
+                      <button class="principal" :disabled="occupe">Enregistrer le vaccin</button>
+                    </form>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <datalist id="vaccins"><option>RAGE</option><option>CHPPIL</option><option>TYPHUS_CORYZA</option><option>LEUCOSE</option><option>MYXOMATOSE</option></datalist>
+        </div>
+      </section>
+
+      <!-- ================= Admin : compte d'un veterinaire ================= -->
+      <section v-if="page === 'compte'" class="carte etroite">
+        <h1>Compte vétérinaire</h1>
+        <p>Donne à un vétérinaire un accès au site. Il pourra voir le planning et enregistrer des vaccins.</p>
+        <form @submit.prevent="creerCompte">
+          <label>Vétérinaire
+            <select v-model="compte.veterinaireId" required>
+              <option value="" disabled>Choisir</option>
+              <option v-for="v in veterinaires" :key="v.id" :value="v.id">Dr {{ v.prenom }} {{ v.nom }} ({{ v.numeroOrdre }})</option>
+            </select></label>
+          <label>Email de connexion <input v-model.trim="compte.email" type="email" autocomplete="off" required></label>
+          <label>Mot de passe <small>8 caractères au minimum</small>
+            <input v-model="compte.mot_de_passe" type="password" autocomplete="new-password" minlength="8" required></label>
+          <button class="principal" :disabled="occupe">Créer le compte</button>
+        </form>
+      </section>
+    </main>
+
+    <!-- Montre quel microservice repond : utile pour comprendre l'architecture -->
+    <aside aria-label="Appels à la Gateway">
+      <h2>Appels à la Gateway</h2>
+      <p v-if="!appels.length" class="petit">Chaque action du site apparaît ici, avec le microservice qui répond.</p>
+      <ol>
+        <li v-for="a in appels" :key="a.cle">
+          <span class="code" :class="'c' + String(a.code)[0]">{{ a.code || "—" }}</span>
+          <span><b>{{ a.service }}</b> {{ a.duree }} ms<code>{{ a.methode }} {{ a.chemin }}</code></span>
+        </li>
+      </ol>
+    </aside>
+  </div>
+</div>
+
+<script src="vue.global.prod.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

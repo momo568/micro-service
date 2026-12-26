@@ -288,6 +288,19 @@ services:  # la liste des conteneurs
       <<: *healthcheck-java  # reprend le bloc du haut
     networks: [medicarnet-net]  # reseau commun a tous les conteneurs
 
+  # Le site web : http://localhost:3000
+  front:  # les pages web (Vue.js), servies par nginx
+    build: ./front  # dossier qui contient le Dockerfile
+    image: medicarnet/front:1.0  # nom de l'image
+    container_name: medicarnet-front  # nom du conteneur
+    ports: ["3000:80"]  # port du PC : port du conteneur
+    depends_on:  # attend que ceux-ci soient prets avant de demarrer
+      gateway: { condition: service_healthy }  # il doit etre en bonne sante
+    healthcheck:  # comment savoir si le conteneur va bien
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]  # commande de verification
+      <<: *healthcheck-java  # reprend le bloc du haut
+    networks: [medicarnet-net]  # reseau commun a tous les conteneurs
+
   # ---------------- 5. Supervision (observabilite) ----------------
   kafka-ui:  # page web pour voir Kafka : http://localhost:8090
     image: provectuslabs/kafka-ui:latest  # nom de l'image

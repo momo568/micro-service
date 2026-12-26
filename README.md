@@ -6,6 +6,7 @@ Carnet de santé numérique, historique médical et prise de rendez-vous pour an
 
 | Dossier | Rôle | Port | Responsable |
 |---|---|---|---|
+| `front` | Site web (Vue.js 3, servi par nginx) : `http://localhost:3000` | 3000 | Équipe |
 | `config-server` | Spring Cloud Config Server (lit `config-repo`) | 8888 | Oumaima |
 | `config-repo` | Dépôt Git de configuration externalisée | — | Oumaima |
 | `eureka-server` | Annuaire des services (découverte, load balancing) | 8761 | Oumaima |
@@ -32,7 +33,7 @@ Ordre de démarrage, garanti par les healthchecks :
 1. **Config Server**.
 2. **Eureka**, **Kafka** et les bases **MySQL**. `kafka-init` crée ensuite les topics.
 3. **ms-proprietaire**, **ms-veterinaire**, **ms-animal** et **ms-rendezvous**.
-4. **Gateway**.
+4. **Gateway**, puis le **front**.
 
 | Pour… | Commande |
 |---|---|
@@ -40,6 +41,21 @@ Ordre de démarrage, garanti par les healthchecks :
 | Voir les logs d'un service | `docker compose logs -f gateway` |
 | Arrêter tous les conteneurs | `docker compose stop` |
 | Supprimer les conteneurs (les bases MySQL sont gardées dans des volumes) | `docker compose down` |
+
+## Le site web (`front`)
+
+Le site appelle seulement la Gateway. nginx donne les pages et transmet `/api/...` à la Gateway : le navigateur utilise une seule adresse, donc il n'y a pas de problème de CORS.
+
+| Rôle | Ce qu'il peut faire sur le site |
+|---|---|
+| Propriétaire | Créer un compte, se connecter, voir et modifier sa fiche, ajouter ses animaux, voir les vaccins et les rappels |
+| Vétérinaire | Voir le planning, annuler un rendez-vous, enregistrer un vaccin (le rappel passe par Kafka) |
+| Secrétaire | Voir le planning, annuler un rendez-vous |
+| Admin | Voir le planning, créer le compte d'un vétérinaire |
+
+La liste « Appels à la Gateway » montre quel microservice répond, avec le code HTTP et la durée.
+
+Le lien « Docteurs » est vide pour le moment : la recherche des docteurs et les créneaux libres seront ajoutés par Oumaima.
 
 ## Lancer en local depuis IntelliJ (sans Docker)
 

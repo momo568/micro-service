@@ -1,0 +1,98 @@
+/* Couleurs du site : on les change ici, une seule fois */
+:root {
+  --encre: #12302c;
+  --gris: #55706b;
+  --trait: #cfdcd8;
+  --fond: #e9f0ee;
+  --carte: #ffffff;
+  --vert: #0b6b52;
+  --vert-clair: #dcefe8;
+  --rouge: #a3271d;
+  --rouge-clair: #f9e3e0;
+  --ambre: #8a5300;
+  --ambre-clair: #fcecd0;
+}
+* { box-sizing: border-box; }
+[v-cloak] { display: none; }
+body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+h1, h2, p, ul, ol { margin: 0; }
+h1 { font-size: 1.6rem; line-height: 1.2; }
+h2 { font-size: 1.1rem; }
+small, .petit { color: var(--gris); font-size: .85rem; font-weight: 400; }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Haut de page */
+.entete { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding: .75rem 1.5rem; background: var(--encre); color: #fff; }
+.marque { font-size: 1.25rem; }
+.marque b { color: #8fe0c4; }
+.entete nav { display: flex; flex-wrap: wrap; gap: .25rem; }
+.entete nav button { background: none; border-color: transparent; color: #fff; }
+.entete nav button:hover { background: #ffffff1f; }
+.entete nav button.actif { background: #fff; color: var(--encre); }
+.qui { display: flex; align-items: center; gap: 1rem; margin-left: auto; }
+.qui small { display: block; color: #b9d3cc; }
+.qui .lien { color: #fff; }
+
+/* Mise en page */
+.corps { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.5rem; max-width: 76rem; margin: 0 auto; padding: 1.5rem; }
+main { display: grid; gap: 1.25rem; align-content: start; }
+.carte { display: grid; gap: 1rem; padding: 1.5rem; background: var(--carte); border-radius: 10px; }
+.etroite { max-width: 30rem; }
+.titre { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.vide { color: var(--gris); }
+
+/* Formulaires */
+form { display: grid; gap: 1rem; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; align-items: end; }
+.deux { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+label { display: block; font-weight: 600; font-size: .92rem; }
+input, select { display: block; width: 100%; min-height: 2.6rem; margin-top: .3rem; padding: .4rem .6rem; border: 1px solid #8aa39d; border-radius: 6px; background: #fff; color: inherit; font: inherit; font-weight: 400; }
+button { min-height: 2.4rem; padding: .35rem .9rem; border: 1px solid var(--vert); border-radius: 6px; background: #fff; color: var(--vert); font: inherit; font-weight: 600; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--vert-clair); }
+button.principal { min-height: 2.6rem; background: var(--vert); color: #fff; }
+button.principal:hover:not(:disabled) { background: #08533f; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.lien { min-height: 0; padding: 0; border: 0; background: none; text-decoration: underline; }
+:focus-visible { outline: 3px solid #e08a00; outline-offset: 2px; }
+
+/* Messages */
+.message { padding: .8rem 1rem; border-radius: 8px; font-weight: 600; }
+.message.ok { background: var(--vert-clair); color: #07503d; }
+.message.erreur { background: var(--rouge-clair); color: var(--rouge); }
+
+/* Listes et tableaux */
+.liste { display: grid; padding: 0; list-style: none; }
+.liste li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .7rem 0; border-top: 1px solid var(--trait); }
+.liste li:first-child { border-top: 0; }
+.liste li > span:first-child { flex: 1 1 14rem; }
+.defile { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .6rem .75rem .6rem 0; border-bottom: 1px solid var(--trait); text-align: left; vertical-align: middle; }
+th { color: var(--gris); font-size: .85rem; }
+.actions { white-space: nowrap; text-align: right; }
+.actions button + button { margin-left: .4rem; }
+.etat { padding: .1rem .55rem; border-radius: 4px; background: var(--vert-clair); color: #07503d; font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.etat.ANNULE { background: #e8ecea; color: var(--gris); }
+.etat.EN_ATTENTE_VALIDATION { background: var(--ambre-clair); color: var(--ambre); }
+
+/* Un rappel ressemble a la vignette collee dans un carnet de vaccination */
+.vignettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; }
+.vignette { display: grid; gap: .3rem; padding: 1rem; border: 2px dashed var(--vert); border-radius: 4px; }
+.vignette h2 { color: var(--vert); font-size: 1.35rem; }
+
+/* Les appels a la Gateway */
+aside { align-self: start; display: grid; gap: .75rem; padding: 1rem; border: 1px solid var(--trait); border-radius: 10px; }
+aside h2 { font-size: .95rem; }
+aside ol { display: grid; gap: .6rem; padding: 0; list-style: none; font-size: .85rem; }
+aside li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); gap: .5rem; align-items: start; }
+aside code { display: block; color: var(--gris); font-size: .78rem; overflow-wrap: anywhere; }
+.code { border-radius: 4px; background: #e8ecea; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.code.c2 { background: var(--vert-clair); color: #07503d; }
+.code.c4 { background: var(--ambre-clair); color: var(--ambre); }
+.code.c5, .code.c0 { background: var(--rouge-clair); color: var(--rouge); }
+
+@media (max-width: 60rem) {
+  .corps { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
+  .qui { margin-left: 0; }
+}
+@media (max-width: 30rem) { .deux { grid-template-columns: 1fr; } }
