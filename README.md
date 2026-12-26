@@ -7,7 +7,7 @@ Carnet de santé numérique, historique médical et prise de rendez-vous pour an
 | Dossier | Rôle | Port | Responsable |
 |---|---|---|---|
 | `config-server` | Spring Cloud Config Server (lit `config-repo`) | 8888 | Oumaima |
-| `config-repo` | Dépôt Git de configuration externalisée | — | Oumaima |
+| `config-repo` | Configuration externalisée de tous les services | — | Oumaima |
 | `eureka-server` | Annuaire des services (découverte, load balancing) | 8761 | Oumaima |
 | `gateway` | API Gateway : point d'entrée unique, **sécurité JWT et rôles** | 8080 | Mahmoud |
 | `ms-proprietaire` | Propriétaires, inscription, connexion (JWT) — **Django** | 8081 | Mahmoud |
@@ -23,9 +23,12 @@ Carnet de santé numérique, historique médical et prise de rendez-vous pour an
 ## Lancer tout le système (une seule commande)
 
 ```powershell
-cd C:\Users\OUMAIMA\IdeaProjects\MediCarnet-Oumaima
+git clone https://github.com/momo568/micro-service.git
+cd micro-service
 docker compose up --build -d
 ```
+
+Rien d'autre à préparer.
 
 Ordre de démarrage, garanti par les healthchecks :
 
@@ -42,6 +45,17 @@ Ordre de démarrage, garanti par les healthchecks :
 | Supprimer les conteneurs (les bases MySQL sont gardées dans des volumes) | `docker compose down` |
 
 ## Lancer en local depuis IntelliJ (sans Docker)
+
+Ici, le Config Server lit `config-repo` comme un dépôt Git. À faire une seule fois :
+
+```powershell
+cd config-repo
+git init -b master
+git add .
+git commit -m "config"
+```
+
+Indique ensuite son adresse au Config Server avec la variable `CONFIG_REPO_URI`, par exemple `file:///C:/projets/micro-service/config-repo`.
 
 Lance les services dans cet ordre :
 
@@ -113,7 +127,7 @@ On peut les changer avec les variables `ADMIN_EMAIL` et `ADMIN_PASSWORD`, à dé
   Sans Zipkin (en local), le `traceId` est quand même propagé et affiché.
 - **Métriques** : `/actuator/prometheus`, collectées par Prometheus (`http://localhost:9090`).
 - **Kafka** : Kafka UI (`http://localhost:8090`) montre les topics et le retard des consommateurs.
-- **Service en panne** : la Gateway renvoie un `503` avec un message clair, par exemple « Le service ms-animal est temporairement indisponible ». Elle ajoute aussi l'en-tête `Retry-After: 30`.
+- **Service en panne** : la Gateway essaie de se connecter pendant 2 secondes au maximum (`connect-timeout`), puis renvoie un `503` avec un message clair, par exemple « Le service ms-animal est temporairement indisponible ». Elle ajoute aussi l'en-tête `Retry-After: 30`.
 
 ## API
 
@@ -166,4 +180,4 @@ cd ..\ms-proprietaire
 
 ## À savoir
 
-- **Toute modification de `config-repo`** doit être **commitée** (`git add . && git commit`), puis il faut redémarrer le service concerné.
+- **Après une modification de `config-repo`**, il faut redémarrer le service concerné. Dans Docker, le Config Server lit le dossier directement. Dans IntelliJ, il faut d'abord **commiter** la modification (`git add . && git commit`).
