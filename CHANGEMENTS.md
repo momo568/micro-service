@@ -53,3 +53,14 @@
 - `ServiceIndisponibleHandler.java` et `JwtAuthentificationFilter.java` : écriture plus simple, même comportement.
 - Tous les fichiers sont commentés ligne par ligne, avec une histoire. Le code Python n'a pas changé (11 tests sur 11).
 - `config/eureka.py` : sur le PC, inscription avec `localhost` (avant : une mauvaise carte réseau pouvait être choisie, et la Gateway répondait 503). Dans Docker, rien ne change.
+
+# Changements — 26 décembre 2026 (2 corrections)
+
+## Ajouts
+| Quoi | Où |
+|---|---|
+| 3 tests sur les pannes | `gateway/.../ServiceIndisponibleHandlerTest.java` |
+
+## Corrections
+- **Service arrêté** : la Gateway pouvait répondre 500 après 14 secondes au premier appel. Maintenant elle répond 503 en 2 secondes (`ServiceIndisponibleHandler.java` et `connect-timeout` dans `config-repo/gateway.properties`).
+- **Démarrage après un `git clone`** : le Config Server répondait 500, car `config-repo` n'était pas un dépôt Git. Dans Docker, il lit maintenant ce dossier directement (profil `native` dans `docker-compose.yml`). Dans IntelliJ, rien ne change.

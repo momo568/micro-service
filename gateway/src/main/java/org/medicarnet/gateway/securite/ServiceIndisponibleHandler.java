@@ -17,6 +17,7 @@ import org.springframework.web.server.ServerWebExchange;  // la demande ET la r�
 import reactor.core.publisher.Mono;  // une réponse qui arrivera plus tard
 
 import java.net.ConnectException;  // erreur : connexion refusée
+import java.net.NoRouteToHostException;  // erreur : la machine du service n'existe plus
 import java.nio.charset.StandardCharsets;  // UTF-8 : pour écrire les lettres correctement
 import java.time.Instant;  // l'heure exacte maintenant
 import java.util.concurrent.TimeoutException;  // erreur : trop long à répondre
@@ -82,8 +83,9 @@ public class ServiceIndisponibleHandler implements ErrorWebExceptionHandler {
     private boolean estIndisponibilite(Throwable ex) {  // est-ce une panne de service ?
         Throwable t = ex;  // on commence par la première erreur
         while (t != null) {  // TANT QU'il reste une erreur à regarder
-            // SI absent d'Eureka, OU connexion refusée, OU trop long...
-            if (t instanceof NotFoundException || t instanceof ConnectException || t instanceof TimeoutException) {
+            // SI absent d'Eureka, OU connexion refusée, OU machine disparue, OU trop long...
+            if (t instanceof NotFoundException || t instanceof ConnectException
+                    || t instanceof NoRouteToHostException || t instanceof TimeoutException) {
                 return true;  // ...ALORS oui, c'est une panne
             }
             if (t instanceof ResponseStatusException) {  // SI l'erreur contient un code HTTP...
