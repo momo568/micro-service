@@ -243,6 +243,7 @@ Vue.createApp({
     },
     async chargerCreneaux() {
       this.dispo = null;
+      if (!this.dateChoisie) return; // pas de date : on ne demande rien
       this.dispo = await this.api("GET", "/api/veterinaires/" + this.docteur.id + "/disponibilites?date=" + this.dateChoisie);
     },
 
