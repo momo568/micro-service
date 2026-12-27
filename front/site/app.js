@@ -1,12 +1,3 @@
-// ------------------------------------------------------------
-// ROLE  : le cerveau des pages web de MediCarnet Vet (Vue.js 3).
-// IDEE  : le site parle seulement a la Gateway, avec /api/...
-//         Il ne connait pas l'adresse des microservices.
-//   data     = ce que la page retient
-//   computed = ce que la page calcule
-//   methods  = ce que la page sait faire
-// ------------------------------------------------------------
-
 // Quel microservice repond ? Les memes routes que dans gateway.properties
 const SERVICES = [
   ["/api/proprietaires", "ms-proprietaire"], ["/api/auth", "ms-proprietaire"], ["/api/comptes", "ms-proprietaire"],
@@ -37,21 +28,21 @@ function lireJeton(jeton) {
 Vue.createApp({
   data() {
     return {
-      session: JSON.parse(sessionStorage.getItem("session") || "null"), // jeton, role, id, email
+      session: JSON.parse(sessionStorage.getItem("session") || "null"),
       page: "",
       inscription: false, // false = connexion, true = inscription
       message: null, // { type: "ok" | "erreur", texte }
       occupe: false,
-      appels: [], // les derniers appels a la Gateway
+      appels: [],
 
       connexion: { email: "", mot_de_passe: "" },
       nouveauClient: { nom: "", prenom: "", email: "", telephone: "", mot_de_passe: "" },
 
       // Proprietaire
-      fiche: null, // nom, telephone, adresse...
+      fiche: null,
       animaux: [],
       nouvelAnimal: { nom: "", espece: "CHIEN", race: "", sexe: "M", dateNaissance: "" },
-      carnet: null, // l'animal ouvert, avec ses vaccins
+      carnet: null,
       rappels: [],
 
       // Docteurs (Oumaima)
@@ -70,7 +61,7 @@ Vue.createApp({
       planning: { veterinaireId: "", date: prochainJourOuvre() },
       lignes: null,
       noms: {}, // numero d'animal -> son nom
-      vaccin: null, // le formulaire de vaccin ouvert
+      vaccin: null,
       compte: { veterinaireId: "", email: "", mot_de_passe: "" },
 
       especes: ["CHIEN", "CHAT", "LAPIN", "FURET", "RONGEUR", "OISEAU", "REPTILE", "AUTRE"],
@@ -250,7 +241,7 @@ Vue.createApp({
     },
     async chargerCreneaux() {
       this.dispo = null;
-      if (!this.dateChoisie) return; // pas de date : on ne demande rien
+      if (!this.dateChoisie) return;
       this.dispo = await this.api("GET", "/api/veterinaires/" + this.docteur.id + "/disponibilites?date=" + this.dateChoisie);
     },
 

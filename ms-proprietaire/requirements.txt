@@ -1,14 +1,11 @@
-# ------------------------------------------------------------
-# L'HISTOIRE : la liste de courses de Python (comme pom.xml en Java).
-# ------------------------------------------------------------
-Django==5.2.*  # Django : le framework, comme Spring Boot
-djangorestframework==3.16.*  # pour créer une API REST
-PyJWT==2.10.*  # fabrique les badges JWT
-py-eureka-client==0.13.*  # s'inscrit dans Eureka
-requests==2.32.*  # envoie des demandes HTTP (au Config Server)
-PyMySQL==1.1.*  # parle à MySQL
+Django==5.2.*
+djangorestframework==3.16.*
+PyJWT==2.10.*
+py-eureka-client==0.13.*
+requests==2.32.*
+PyMySQL==1.1.*
 # requis par PyMySQL pour l'authentification MySQL 8 (caching_sha2_password)
-cryptography==45.*  # chiffrement, utilisé par PyMySQL
-gunicorn==23.*  # le serveur web dans Docker
+cryptography==45.*
+gunicorn==23.*
 # metriques /actuator/prometheus
-prometheus-client==0.22.*  # les compteurs pour Prometheus
+prometheus-client==0.22.*

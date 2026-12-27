@@ -1,9 +1,6 @@
-# ------------------------------------------------------------
-# RÔLE  : le point de départ du service dans Docker (utilisé par gunicorn).
-# ------------------------------------------------------------
-import os  # lit les variables d'environnement
+import os
 
-from django.core.wsgi import get_wsgi_application  # fabrique l'application Django
+from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")  # où sont les réglages ?
-application = get_wsgi_application()  # l'application prête à répondre
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+application = get_wsgi_application()

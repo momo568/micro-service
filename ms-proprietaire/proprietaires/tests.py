@@ -1,114 +1,89 @@
-# ------------------------------------------------------------
-# RÔLE  : l'examen du service de Mahmoud (11 tests).
-# ASTUCE : assertEqual(a, b) = "je veux que a soit égal à b".
-# ------------------------------------------------------------
 """Tests de ms-proprietaire : python manage.py test (base SQLite temporaire, sans Docker)."""
-from unittest.mock import patch  # remplace une fonction pendant un test
+from unittest.mock import patch
 
-import jwt  # lit les badges
-from django.test import TestCase, override_settings  # les outils de test de Django
-from rest_framework.test import APIClient  # un faux client qui envoie des demandes
+import jwt
+from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
 
-from . import views  # le fichier à tester
-from .models import CompteStaff, Proprietaire  # nos tables
+from . import views
+from .models import CompteStaff, Proprietaire
 
-CLE = "cle-de-test-suffisamment-longue-pour-hs256-0123456789"  # une clé seulement pour les tests
-# le compte admin de départ
+CLE = "cle-de-test-suffisamment-longue-pour-hs256-0123456789"
 ADMIN = {"email": "admin@medicarnet.tn", "mot_de_passe": "Admin@MediCarnet2026"}
 
 
-@override_settings(JWT_SECRET=CLE)  # utilise la clé de test
-class ProprietaireTests(TestCase):  # la classe de test
-    def setUp(self):  # lancé avant chaque test (comme @BeforeEach)
-        self.client = APIClient()  # le faux client
-        self.client.raise_request_exception = False  # donne la réponse 500 au lieu d'arrêter le test
+@override_settings(JWT_SECRET=CLE)
+class ProprietaireTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.client.raise_request_exception = False
 
-    def inscrire(self, email="mahmoud@test.tn", **champs):  # aide : inscrire quelqu'un
-        # les données de départ
+    def inscrire(self, email="mahmoud@test.tn", **champs):
         donnees = {"nom": "Chouikha", "prenom": "Mahmoud", "email": email, "telephone": "+216 20 123 456",
-                   "mot_de_passe": "MotDePasse123", **champs}  # on peut changer des champs
-        # envoie la demande
+                   "mot_de_passe": "MotDePasse123", **champs}
         return self.client.post("/api/proprietaires", donnees, format="json")
 
-    def connecter(self, email, mot_de_passe):  # aide : se connecter
-        # envoie la demande
+    def connecter(self, email, mot_de_passe):
         return self.client.post("/api/auth/login", {"email": email, "mot_de_passe": mot_de_passe}, format="json")
 
-    def test_inscription_sans_mot_de_passe_en_clair(self):  # TEST : le mot de passe est-il caché ?
-        reponse = self.inscrire()  # on s'inscrit
-        self.assertEqual(reponse.status_code, 201)  # 201 = créé
-        self.assertNotIn("mot_de_passe", reponse.json())  # la réponse ne montre pas le mot de passe
-        # dans la base, il est haché
+    def test_inscription_sans_mot_de_passe_en_clair(self):
+        reponse = self.inscrire()
+        self.assertEqual(reponse.status_code, 201)
+        self.assertNotIn("mot_de_passe", reponse.json())
         self.assertNotEqual(Proprietaire.objects.get().mot_de_passe, "MotDePasse123")
 
-    def test_email_deja_utilise(self):  # TEST : deux fois le même email
-        self.inscrire()  # première fois
-        # deuxième fois, en majuscules : 409
+    def test_email_deja_utilise(self):
+        self.inscrire()
         self.assertEqual(self.inscrire("MAHMOUD@test.tn").status_code, 409)
 
-    def test_donnees_invalides(self):  # TEST : un email mal écrit
-        self.assertEqual(self.inscrire("pas-un-email").status_code, 400)  # 400
+    def test_donnees_invalides(self):
+        self.assertEqual(self.inscrire("pas-un-email").status_code, 400)
 
-    def test_email_du_personnel_refuse_a_l_inscription(self):  # TEST : prendre l'email de l'admin
+    def test_email_du_personnel_refuse_a_l_inscription(self):
         """Avant : l'inscription avec l'email de l'admin l'empechait de se connecter."""
-        self.assertEqual(self.inscrire(ADMIN["email"]).status_code, 409)  # 409 : refusé
-        # l'admin peut toujours se connecter
+        self.assertEqual(self.inscrire(ADMIN["email"]).status_code, 409)
         self.assertEqual(self.connecter(**ADMIN).json()["role"], "ADMIN")
 
-    def test_deux_inscriptions_simultanees(self):  # TEST : deux inscriptions au même moment
+    def test_deux_inscriptions_simultanees(self):
         """La verification ne voit pas encore l'autre inscription : la contrainte de la base renvoie 409, pas 500."""
-        self.inscrire()  # la première
-        # on fait comme si la vérification n'avait rien vu
+        self.inscrire()
         with patch.object(views, "_email_deja_utilise", return_value=False):
-            self.assertEqual(self.inscrire().status_code, 409)  # la base refuse quand même : 409
+            self.assertEqual(self.inscrire().status_code, 409)
 
-    def test_connexion_et_contenu_du_jeton(self):  # TEST : la connexion et le badge
-        identifiant = self.inscrire().json()["id"]  # on s'inscrit
-        # on se connecte et on prend le badge
+    def test_connexion_et_contenu_du_jeton(self):
+        identifiant = self.inscrire().json()["id"]
         jeton = self.connecter("mahmoud@test.tn", "MotDePasse123").json()["token"]
-        contenu = jwt.decode(jeton, CLE, algorithms=["HS256"])  # on lit le badge
-        # bon numéro, bon rôle
+        contenu = jwt.decode(jeton, CLE, algorithms=["HS256"])
         self.assertEqual((contenu["sub"], contenu["role"]), (str(identifiant), "PROPRIETAIRE"))
-        self.assertNotIn("veterinaireId", contenu)  # un client n'a pas de fiche de docteur
-        # mauvais mot de passe : 401
+        self.assertNotIn("veterinaireId", contenu)
         self.assertEqual(self.connecter("mahmoud@test.tn", "faux").status_code, 401)
 
-    def test_jeton_veterinaire_contient_sa_fiche(self):  # TEST : le badge d'un docteur
-        # un compte de docteur
+    def test_jeton_veterinaire_contient_sa_fiche(self):
         compte = {"email": "veto@test.tn", "nom": "Ben Salah", "prenom": "Amira", "role": "VETERINAIRE",
-                  "veterinaire_id": 7, "mot_de_passe": "Veterinaire123"}  # sa fiche est la numéro 7
-        # 201 = créé
+                  "veterinaire_id": 7, "mot_de_passe": "Veterinaire123"}
         self.assertEqual(self.client.post("/api/comptes", compte, format="json").status_code, 201)
-        # elle se connecte
         jeton = self.connecter("veto@test.tn", "Veterinaire123").json()["token"]
-        # le badge contient bien 7
         self.assertEqual(jwt.decode(jeton, CLE, algorithms=["HS256"])["veterinaireId"], 7)
 
-    def test_fiche_d_un_autre_proprietaire(self):  # TEST : regarder la fiche d'un autre
-        pk = self.inscrire().json()["id"]  # la fiche d'un client
-        # le client 999 essaie de la voir
+    def test_fiche_d_un_autre_proprietaire(self):
+        pk = self.inscrire().json()["id"]
         reponse = self.client.get(f"/api/proprietaires/{pk}", headers={"X-User-Id": "999", "X-User-Role": "PROPRIETAIRE"})
-        self.assertEqual(reponse.status_code, 403)  # 403
+        self.assertEqual(reponse.status_code, 403)
 
-    def test_qui_peut_desactiver_un_proprietaire(self):  # TEST : qui peut fermer un compte ?
-        pk = self.inscrire().json()["id"]  # un client
-        for role in ("VETERINAIRE", "SECRETAIRE"):  # un docteur, puis une secrétaire
-            # essaie de fermer le compte
+    def test_qui_peut_desactiver_un_proprietaire(self):
+        pk = self.inscrire().json()["id"]
+        for role in ("VETERINAIRE", "SECRETAIRE"):
             reponse = self.client.delete(f"/api/proprietaires/{pk}", headers={"X-User-Id": "1", "X-User-Role": role})
-            self.assertEqual(reponse.status_code, 403)  # 403
-        # l'admin essaie
+            self.assertEqual(reponse.status_code, 403)
         reponse = self.client.delete(f"/api/proprietaires/{pk}", headers={"X-User-Id": "1", "X-User-Role": "ADMIN"})
-        self.assertEqual(reponse.status_code, 200)  # 200 : il peut
-        # le client ne peut plus se connecter
+        self.assertEqual(reponse.status_code, 200)
         self.assertEqual(self.connecter("mahmoud@test.tn", "MotDePasse123").status_code, 401)
 
-    def test_metriques_prometheus(self):  # TEST : les compteurs
-        self.inscrire()  # une demande
-        reponse = self.client.get("/actuator/prometheus")  # on ouvre la page des compteurs
-        self.assertEqual(reponse.status_code, 200)  # 200
-        # le compteur est bien là
+    def test_metriques_prometheus(self):
+        self.inscrire()
+        reponse = self.client.get("/actuator/prometheus")
+        self.assertEqual(reponse.status_code, 200)
         self.assertIn('http_server_requests_seconds_count{application="ms-proprietaire"', reponse.content.decode())
 
-    def test_compte_admin_initial(self):  # TEST : le premier admin
-        # il existe dans la base
+    def test_compte_admin_initial(self):
         self.assertTrue(CompteStaff.objects.filter(email=ADMIN["email"], role="ADMIN").exists())
