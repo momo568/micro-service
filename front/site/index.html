@@ -208,6 +208,29 @@
         </div>
       </section>
 
+      <!-- ================= Clinique : absences d'un docteur ================= -->
+      <section v-if="page === 'absences'" class="carte">
+        <h1>Absences</h1>
+        <label>Vétérinaire
+          <select v-model="absence.veterinaireId" :disabled="estVeterinaire" @change="faire(chargerAbsences)">
+            <option v-for="v in veterinaires" :key="v.id" :value="v.id">Dr {{ v.prenom }} {{ v.nom }}</option>
+          </select></label>
+        <p v-if="!absences.length" class="vide">Aucune absence.</p>
+        <ul class="liste">
+          <li v-for="a in absences" :key="a.id">
+            <span><b>{{ a.motif || "Absence" }}</b><br>du {{ dateLisible(a.debut) }} au {{ dateLisible(a.fin) }}</span>
+            <button type="button" :disabled="occupe" @click="supprimerAbsence(a)">Supprimer</button>
+          </li>
+        </ul>
+        <h2>Ajouter une absence</h2>
+        <form class="grille" @submit.prevent="ajouterAbsence">
+          <label>Début <input v-model="absence.debut" type="datetime-local" required></label>
+          <label>Fin <input v-model="absence.fin" type="datetime-local" required></label>
+          <label>Motif <small>facultatif</small> <input v-model.trim="absence.motif"></label>
+          <button class="principal" :disabled="occupe">Ajouter l'absence</button>
+        </form>
+      </section>
+
       <!-- ================= Admin : compte d'un veterinaire ================= -->
       <section v-if="page === 'compte'" class="carte etroite">
         <h1>Compte vétérinaire</h1>

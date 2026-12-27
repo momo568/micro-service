@@ -64,6 +64,10 @@ Vue.createApp({
       vaccin: null,
       compte: { veterinaireId: "", email: "", mot_de_passe: "" },
 
+      // Absences (Oumaima)
+      absence: { veterinaireId: "", debut: "", fin: "", motif: "" },
+      absences: [],
+
       especes: ["CHIEN", "CHAT", "LAPIN", "FURET", "RONGEUR", "OISEAU", "REPTILE", "AUTRE"],
       aujourdhui: jour(0),
       demain: jour(1),
@@ -77,7 +81,7 @@ Vue.createApp({
       if (this.session.role === "PROPRIETAIRE") {
         return [["animaux", "Mes animaux"], ["docteurs", "Docteurs"], ["rappels", "Rappels de vaccin"], ["fiche", "Ma fiche"]];
       }
-      const liste = [["planning", "Planning"]];
+      const liste = [["planning", "Planning"], ["absences", "Absences"]];
       if (this.session.role === "ADMIN") liste.push(["compte", "Compte vétérinaire"]);
       return liste;
     },
@@ -190,6 +194,10 @@ Vue.createApp({
           await this.chargerVeterinaires();
           await this.chargerPlanning();
         },
+        absences: async () => {
+          await this.chargerVeterinaires();
+          await this.chargerAbsences();
+        },
         compte: this.chargerVeterinaires,
       };
       return this.faire(chargements[page]);
@@ -243,6 +251,30 @@ Vue.createApp({
       this.dispo = null;
       if (!this.dateChoisie) return;
       this.dispo = await this.api("GET", "/api/veterinaires/" + this.docteur.id + "/disponibilites?date=" + this.dateChoisie);
+    },
+
+    // ---------- Absences d'un docteur (Oumaima) ----------
+    async chargerAbsences() {
+      this.absences = [];
+      this.absence.veterinaireId ||= this.session.veterinaireId || this.veterinaires[0]?.id || "";
+      if (!this.absence.veterinaireId) return;
+      this.absences = await this.api("GET", "/api/veterinaires/" + this.absence.veterinaireId + "/absences");
+    },
+    ajouterAbsence() {
+      return this.faire(async () => {
+        const { veterinaireId, debut, fin, motif } = this.absence;
+        await this.api("POST", "/api/veterinaires/" + veterinaireId + "/absences", { debut, fin, motif });
+        this.absence = { veterinaireId, debut: "", fin: "", motif: "" };
+        await this.chargerAbsences();
+        this.succes("Absence ajoutée.");
+      });
+    },
+    supprimerAbsence(a) {
+      return this.faire(async () => {
+        await this.api("DELETE", "/api/veterinaires/" + this.absence.veterinaireId + "/absences/" + a.id);
+        await this.chargerAbsences();
+        this.succes("Absence supprimée.");
+      });
     },
 
     // ---------- Reservation (Oggar) ----------
