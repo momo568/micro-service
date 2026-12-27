@@ -83,6 +83,16 @@
         </section>
 
         <section class="carte">
+            <!-- Allergies et consultations -->
+            <section v-if="carnet" class="carte">
+                <h2>Allergies</h2>
+                <p v-if="!carnet.allergies.length" class="vide">Aucune allergie.</p>
+                <ul class="liste"><li v-for="x in carnet.allergies" :key="x.id">{{ x.libelle }}</li></ul>
+                <h2>Consultations</h2>
+                <p v-if="!carnet.consultations.length" class="vide">Aucune consultation.</p>
+                <ul class="liste"><li v-for="c in carnet.consultations" :key="c.id">
+                    <span><b>{{ dateLisible(c.date) }}</b> {{ c.motif }} <small>{{ c.diagnostic }}</small></span></li></ul>
+            </section>
           <h2>Ajouter un animal</h2>
           <form class="grille" @submit.prevent="ajouterAnimal">
             <label>Nom <input v-model.trim="nouvelAnimal.nom" required></label>
