@@ -61,6 +61,10 @@ Vue.createApp({
       dateChoisie: prochainJourOuvre(),
       dispo: null,
 
+      // Reservation (Oggar)
+      resa: { animalId: "", motif: "" },
+      rdv: null,
+
       // Clinique
       veterinaires: [],
       planning: { veterinaireId: "", date: prochainJourOuvre() },
@@ -186,7 +190,10 @@ Vue.createApp({
           await this.chargerAnimaux();
           await this.chargerRappels();
         },
-        docteurs: this.chargerDocteurs,
+        docteurs: async () => {
+          await this.chargerDocteurs();
+          await this.chargerAnimaux();
+        },
         fiche: this.chargerFiche,
         planning: async () => {
           await this.chargerVeterinaires();
@@ -245,6 +252,18 @@ Vue.createApp({
       this.dispo = null;
       if (!this.dateChoisie) return; // pas de date : on ne demande rien
       this.dispo = await this.api("GET", "/api/veterinaires/" + this.docteur.id + "/disponibilites?date=" + this.dateChoisie);
+    },
+
+    // ---------- Reservation (Oggar) ----------
+    reserver(creneau) {
+      return this.faire(async () => {
+        if (!this.resa.animalId || !this.resa.motif) throw { message: "Choisissez un animal et un motif." };
+        this.rdv = await this.api("POST", "/api/rendezvous", {
+          animalId: this.resa.animalId, proprietaireId: this.session.id,
+          veterinaireId: this.docteur.id, dateHeure: creneau.debut, motif: this.resa.motif,
+        });
+        this.succes("Rendez-vous réservé.");
+      });
     },
 
     // ---------- Proprietaire : rappels (arrives par Kafka) ----------

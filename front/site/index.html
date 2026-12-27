@@ -115,8 +115,16 @@
           <h2>Dr {{ docteur.prenom }} {{ docteur.nom }}</h2>
           <label>Date <input v-model="dateChoisie" type="date" @change="faire(chargerCreneaux)"></label>
           <p v-if="dispo">{{ dispo.message }}</p>
+          <div class="grille">
+            <label>Animal <select v-model="resa.animalId"><option v-for="a in animaux" :key="a.id" :value="a.id">{{ a.nom }}</option></select></label>
+            <label>Motif <input v-model.trim="resa.motif"></label>
+          </div>
+          <p v-if="rdv">Rendez-vous : <b>{{ dateLisible(rdv.dateHeure) }}</b>
+            <span class="etat" :class="rdv.statut">{{ statut(rdv.statut) }}</span>
+            <button v-if="rdv.statut !== 'ANNULE'" type="button" @click="annuler(rdv)">Annuler</button></p>
           <ul v-if="dispo" class="liste">
-            <li v-for="c in dispo.creneaux" :key="c.debut">{{ heure(c.debut) }} - {{ heure(c.fin) }}</li>
+            <li v-for="c in dispo.creneaux" :key="c.debut">{{ heure(c.debut) }} - {{ heure(c.fin) }}
+              <button type="button" :disabled="occupe" @click="reserver(c)">Réserver</button></li>
           </ul>
         </template>
       </section>
